@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Nagaland Lottery Machine — One-by-One Stop</title>
+<style>
+  :root{
+    --frame-gray: #E5E4DD;
+    --inner-panel: #D7D5CE;
+    --box-bg: #F4F4F4;
+    --box-border: #000000;
+    --digit-color: #000000;
+    --pillar-grad1: #F0F0F0;
+    --pillar-grad2: #C6C6C6;
+    --pillar-grad3: #818181;
+    --pillar-grad4: #5A5A5A;
+    --tv-bg: #0b0b0b;
+    --digit-h:92px;
+    --digit-w:60px;
+    --tv-width:1100px;
+  }
+
+  body {
+    margin:0; padding:0;
+    font-family:Segoe UI,Roboto,Arial,sans-serif;
+    background: var(--tv-bg);
+    display:flex; justify-content:center; align-items:center; height:100vh;
+    color:#111;
+  }
+
+  /* SCREEN LOCK */
+  #lockScreen {
+    position:fixed; top:0; left:0; width:100%; height:100%;
+    background:black; display:flex; justify-content:center; align-items:center;
+    flex-direction:column; z-index:9999;
+  }
+  #lockScreen input { padding:10px; font-size:22px; text-align:center; border-radius:6px; border:none; width:220px; }
+  #lockScreen button { margin-top:12px; padding:10px 20px; font-size:20px; border:none; background:white; color:black; border-radius:6px; cursor:pointer; font-weight:bold; }
+  #lockScreen h2 { color:white; margin-bottom:20px; font-size:28px; }
+
+  /* REGISTRATION FORM */
+  #regForm {
+    position:fixed; top:0; left:0; width:100%; height:100%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+    display:flex; justify-content:center; align-items:center;
+    flex-direction:column; z-index:9998;
+  }
+  #regForm h2 { color:white; margin-bottom:30px; font-size:28px; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); }
+  #regForm .form-row { display:flex; gap:20px; margin-bottom:20px; }
+  #regForm input { padding:15px; font-size:20px; text-align:center; border-radius:8px; border:2px solid #fff; width:280px; background:rgba(255,255,255,0.9); }
+  #regForm button { padding:15px 30px; font-size:20px; border:none; background:#ff6b6b; color:white; border-radius:8px; cursor:pointer; font-weight:bold; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+
+  /* SLOT BOOKING */
+  #slotBooking {
+    position:fixed; top:0; left:0; width:100%; height:100%;
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); 
+    display:flex; flex-direction:column; justify-content:center; align-items:center;
+    z-index:9997;
+  }
+  #slotBooking h2 { color:white; margin-bottom:40px; font-size:28px; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); }
+  .slot-grid { display:grid; grid-template-columns: repeat(5, 1fr); gap:15px; max-width:800px; }
+  .slot-btn { 
+    padding:20px; font-size:24px; font-weight:700; border:none; border-radius:12px; 
+    cursor:pointer; transition: all 0.3s ease; min-height:80px;
+    background: linear-gradient(45deg, #4facfe 0%, #00f2fe 100%);
+    color:white; box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+  }
+  .slot-btn:hover { transform: translateY(-5px); box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+  .slot-btn.booked { background: linear-gradient(45deg, #ff9a9e 0%, #fecfef 100%); cursor:not-allowed; }
+  .slot-btn.selected { background: linear-gradient(45deg, #43e97b 0%, #38f9d7 100%); transform: scale(1.05); }
+
+  .tv { width: var(--tv-width); background:#0b0b0b; padding:18px; border-radius:6px; display:none; }
+  .machine { background: linear-gradient(var(--frame-gray), var(--inner-panel)); border-radius:6px; padding:18px; border:1px solid rgba(0,0,0,0.18); }
+
+  .top-banner { height:62px; background: linear-gradient(#7d7d7d,#9f9f9f); display:flex; align-items:center; justify-content:space-between; color:#fff; padding:0 18px; border-radius:4px; margin-bottom:12px; }
+  .logo-dot { width:40px; height:40px; border-radius:50%; background:#fff; border:3px solid #9a2b2b; display:flex; align-items:center; justify-content:center; font-weight:700; color:#9a2b2b; }
+
+  .window-wrap { display:flex; gap:40px; padding:18px 10px; background: linear-gradient(#f1f1f1,#e7e7e7); border-radius:6px; position:relative; }
+  .nut { width:18px; height:18px; border-radius:50%; background: radial-gradient(#d6d6d6, #8c8c8c); border:2px solid #555; position:absolute; left:50%; transform:translateX(-50%); }
+  .nut.top-nut { top:-8px; } .nut.bottom-nut { bottom:-8px; }
+
+  .pillar { width:90px; height:320px; border-radius:4px; background: linear-gradient(to bottom, var(--pillar-grad1), var(--pillar-grad4)); border:2px solid rgba(0,0,0,0.06); box-shadow: inset 0 12px 30px rgba(0,0,0,0.12); }
+
+  .central-frame { flex:1; background: linear-gradient(#dcdcdc,#d0d0d0); border:3px solid #B8B8B8; height:320px; border-radius:4px; padding:18px 10px; display:flex; flex-direction:column; justify-content:center; align-items:center; position:relative; }
+
+  .metal-strip { height:36px; background: linear-gradient(#d1d1d1,#bfbfbf); border-radius:4px; width:100%; margin:6px 0; display:flex; align-items:center; justify-content:center; }
+
+  .display-row { display:flex; justify-content:center; gap:40px; margin:12px 0; }
+  .digit-box { width:var(--digit-w); height:var(--digit-h); background: linear-gradient(#fbfbfb, var(--box-bg)); border:2px solid var(--box-border); border-radius:3px; overflow:hidden; position:relative; display:flex; align-items:center; justify-content:center; }
+  .strip { position:absolute; left:0; top:0; width:100%; will-change:transform; }
+  .digit { height:var(--digit-h); display:flex; align-items:center; justify-content:center; font-size:64px; font-weight:900; color:var(--digit-color); font-family:"Times New Roman",serif; }
+
+  .controls { margin-top:14px; display:flex; gap:12px; justify-content:center; align-items:center; }
+  .controls input { width:260px; padding:10px; font-size:18px; text-align:center; border-radius:6px; border:1px solid #bbb; }
+  .controls button { padding:10px 18px; border-radius:6px; border:none; background:#2b2b2b; color:white; font-weight:700; cursor:pointer; }
+
+  .gst-section { margin-top:18px; text-align:center; display:flex; justify-content:center; gap:12px; align-items:center; flex-wrap:wrap; }
+  .gst-section input[type="number"]{ width:220px; padding:10px; border-radius:6px; border:1px solid #bbb; text-align:center; font-size:16px; }
+  .gst-output { margin-top:12px; text-align:center; color:#111; background:#fff; padding:10px 14px; border-radius:6px; font-weight:700; display:inline-block; min-width:260px; }
+</style>
+</head>
+<body>
+
+<!-- SCREEN LOCK -->
+<div id="lockScreen">
+  <h2>ENTER PASSWORD</h2>
+  <input id="lockPass" type="password" maxlength="10" placeholder="Password">
+  <button onclick="unlock()">UNLOCK</button>
+</div>
+
+<!-- REGISTRATION FORM -->
+<div id="regForm">
+  <h2>REGISTER YOUR DETAILS</h2>
+  <div class="form-row">
+    <input id="customerName" type="text" placeholder="Full Name">
+    <input id="ticketNumber" type="text" placeholder="Ticket Number">
+  </div>
+  <button onclick="proceedToSlots()">PROCEED TO SLOTS</button>
+</div>
+
+<!-- SLOT BOOKING -->
+<div id="slotBooking">
+  <h2>CHOOSE YOUR SLOT (1-10)</h2>
+  <div class="slot-grid" id="slotGrid"></div>
+</div>
+
+<!-- TV Machine -->
+<div class="tv" id="tvScreen">
+  <div class="machine">
+
+    <div class="top-banner">
+      <div style="display:flex; gap:10px; align-items:center;">
+        <div class="logo-dot">N</div>
+        <div style="font-size:22px; font-weight:900;">NAGALAND STATE LOTTERIES</div>
+      </div>
+      <div style="color:#ff1a4d; font-weight:900;">● LIVE FROM KOHIMA</div>
+    </div>
+
+    <div class="window-wrap">
+
+      <div class="nut top-nut"></div>
+
+      <div class="pillar"></div>
+
+      <div class="central-frame">
+
+        <div class="metal-strip"></div>
+
+        <div class="display-row" id="displayRow"></div>
+
+        <div class="metal-strip"></div>
+
+      </div>
+
+      <div class="pillar"></div>
+
+      <div class="nut bottom-nut"></div>
+
+    </div>
+
+    <div class="controls">
+      <input id="inputVal" maxlength="5" placeholder="Enter EXACT 5 digits (e.g. 12345)">
+      <button id="spinBtn">SPIN</button>
+      <button id="rndBtn">RANDOM</button>
+    </div>
+
+    <div class="gst-section" id="gstSection">
+      <input id="gstAmount" type="number" placeholder="Enter Amount for GST (₹)">
+      <button id="pdfBtn">PRINT BILL PDF</button>
+      <div id="gstOutput" class="gst-output" style="display:none;"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- SOUND -->
+<audio id="spinSound" src="https://www.soundjay.com/misc/sounds/slot-machine-1.mp3" preload="auto" loop></audio>
+
+<!-- jsPDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script>
+/* ---------- PASSWORD ----------- */
+function unlock(){
+  let pw = document.getElementById("lockPass").value;
+  if(pw === "1234"){
+    document.getElementById("lockScreen").style.display = "none";
+    document.getElementById("regForm").style.display = "flex";
+  } else alert("Wrong Password!");
+}
+
+/* ---------- REGISTRATION FORM ---------- */
+function proceedToSlots(){
+  const name = document.getElementById("customerName").value.trim();
+  const ticket = document.getElementById("ticketNumber").value.trim();
+  if(!name || !ticket) {
+    alert("Please enter both Name and Ticket Number!");
+    return;
+  }
+  window.customerData = { name, ticket };
+  document.getElementById("regForm").style.display = "none";
+  document.getElementById("slotBooking").style.display = "flex";
+  initSlots();
+}
+
+/* ---------- SLOT BOOKING ---------- */
+let selectedSlot = null;
+function initSlots(){
+  const slotGrid = document.getElementById('slotGrid');
+  slotGrid.innerHTML = '';
+  for(let i=1; i<=10; i++){
+    const slotBtn = document.createElement('button');
+    slotBtn.className = 'slot-btn';
+    slotBtn.textContent = `SLOT ${i}`;
+    slotBtn.onclick = () => selectSlot(i, slotBtn);
+    slotGrid.appendChild(slotBtn);
+  }
+}
+
+function selectSlot(slotNum, btn){
+  if(selectedSlot) {
+    selectedSlot.classList.remove('selected');
+  }
+  selectedSlot = btn;
+  btn.classList.add('selected');
+  
+  setTimeout(() => {
+    document.getElementById("slotBooking").style.display = "none";
+    document.getElementById("tvScreen").style.display = "block";
+    
+    // SPIN TICKET NUMBER DIRECTLY ON MACHINE
+    const ticketNumber = window.customerData.ticket;
+    if(ticketNumber && /^\d{5}$/.test(ticketNumber)) {
+      document.getElementById("inputVal").value = ticketNumber;
+      setTimeout(() => animateTo(ticketNumber), 500);
+    } else {
+      // Fallback demo
+      setTimeout(()=>{
+        document.getElementById("inputVal").value = '19991';
+        animateTo('19991');
+      }, 500);
+    }
+  }, 1000);
+}
+
+/* ---------- MACHINE ---------- */
+const DIGITS = 5;
+const CHARSET = ['0','1','2','3','4','5','6','7','8','9'];
+const REPEAT_COUNT = 40;
+const SPIN_DURATION_MS = 5000;
+const STOP_STAGGER_MS = 200;
+const FINAL_SNAP_MS = 300;
+
+const displayRow = document.getElementById('displayRow');
+const spinSound = document.getElementById('spinSound');
+
+function makeColumn() {
+  const box = document.createElement('div');
+  box.className = 'digit-box';
+  const strip = document.createElement('div');
+  strip.className = 'strip';
+
+  for (let r = 0; r < REPEAT_COUNT; r++) {
+    CHARSET.forEach(d => {
+      const cell = document.createElement('div');
+      cell.className = 'digit';
+      cell.textContent = d;
+      strip.appendChild(cell);
+    });
+  }
+
+  box.appendChild(strip);
+  box._strip = strip;
+  return box;
+}
+
+for (let i = 0; i < DIGITS; i++) displayRow.appendChild(makeColumn());
+
+function getCellHeight(strip) {
+  const child = strip.children[0];
+  return child ? child.getBoundingClientRect().height : 92;
+}
+
+function disableControls(flag){
+  const spinBtn = document.getElementById('spinBtn');
+  const rndBtn = document.getElementById('rndBtn');
+  const inputVal = document.getElementById('inputVal');
+  spinBtn.disabled = flag;
+  rndBtn.disabled = flag;
+  inputVal.disabled = flag;
+}
+
+function animateTo(value) {
+  value = String(value).padEnd(5,'0').slice(0,5);
+  const cols = Array.from(displayRow.children);
+  disableControls(true);
+
+  spinSound.currentTime = 0;
+  spinSound.play().catch(()=>{});
+
+  cols.forEach((col, idx) => {
+    const strip = col._strip;
+    const h = getCellHeight(strip);
+
+    const randomReps = Math.floor(Math.random() * 20) + 20;
+    const randomExtra = Math.floor(Math.random() * 10);
+    const initialIndex = (randomReps * 10) + randomExtra;
+
+    strip.style.transition = 'none';
+    strip.style.transform = 'translateY(0px)';
+
+    setTimeout(() => {
+      strip.style.transition = `transform ${SPIN_DURATION_MS}ms cubic-bezier(.2,.9,.1,1)`;
+      strip.style.transform = `translateY(-${initialIndex * h}px)`;
+    }, 30 + idx * 10);
+  });
+
+  cols.forEach((col, idx) => {
+    const strip = col._strip;
+    const h = getCellHeight(strip);
+    const digit = parseInt(value[idx], 10);
+
+    const mid = Math.floor(REPEAT_COUNT / 2);
+    const finalIndex = (mid * 10) + digit;
+
+    setTimeout(() => {
+      strip.style.transition = `transform ${FINAL_SNAP_MS}ms cubic-bezier(.2,.8,.2,1)`;
+      strip.style.transform = `translateY(-${finalIndex * h}px)`;
+    }, SPIN_DURATION_MS + idx * STOP_STAGGER_MS);
+  });
+
+  setTimeout(() => {
+    spinSound.pause();
+    spinSound.currentTime = 0;
+    disableControls(false);
+  }, SPIN_DURATION_MS + 4 * STOP_STAGGER_MS + FINAL_SNAP_MS + 50);
+}
+
+const spinBtn = document.getElementById('spinBtn');
+const rndBtn = document.getElementById('rndBtn');
+const inputVal = document.getElementById('inputVal');
+
+spinBtn.addEventListener('click', () => {
+  const v = inputVal.value.trim();
+  if (!/^\d{5}$/.test(v)) { alert("Enter exactly 5 digits."); return; }
+  animateTo(v);
+});
+
+rndBtn.addEventListener('click', () => {
+  const r = Array.from({length:5},()=>Math.floor(Math.random()*10)).join('');
+  inputVal.value = r;
+  animateTo(r);
+});
+
+/* ---------- LOGO (NAGALAND EMBLEM PNG) ---------- */
+const NAGALAND_EMBLEM_LOGO = "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d1/Government_Banner_of_Nagaland.svg/800px-Government_Banner_of_Nagaland.svg.png";
+
+/* ---------- GST + PDF ---------- */
+function computeGST(a){ return { gst: a * 0.18, total: a * 1.18 }; }
+function showGST(a){
+  const out = document.getElementById('gstOutput');
+  if (isNaN(a)) { out.style.display = 'none'; out.innerHTML = ''; return; }
+  const { gst, total } = computeGST(a);
+  out.style.display = 'inline-block';
+  out.innerHTML = `Amount: ₹${a.toFixed(2)}<br>GST (18%): ₹${gst.toFixed(2)}<br><strong>Total: ₹${total.toFixed(2)}</strong>`;
+}
+
+function generateBillNo(){
+  const d=new Date(), p=n=>String(n).padStart(2,'0');
+  return `BILL-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${Math.floor(1000+Math.random()*9000)}`;
+}
+
+document.getElementById('pdfBtn').addEventListener('click', function(){
+  const amt = parseFloat(document.getElementById('gstAmount').value);
+  if (isNaN(amt)) { alert('Enter a valid amount before printing bill.'); return; }
+
+  showGST(amt);
+
+  const { gst, total } = computeGST(amt);
+  const billNo = generateBillNo();
+  const dateTime = new Date().toLocaleString();
+  const drawnNumber = document.getElementById('inputVal').value || '';
+  const customerName = window.customerData?.name || 'Customer';
+  const ticketNumber = window.customerData?.ticket || '';
+  const selectedSlotNum = selectedSlot ? selectedSlot.textContent : '';
+
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ unit: 'mm', format: 'a4' });
+
+  // Load logo via canvas to bypass CORS
+  const loadLogo = (callback) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = function() {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      ctx.drawImage(img, 0, 0);
+      const dataURL = canvas.toDataURL('image/png');
+      callback(dataURL);
+    };
+    img.onerror = function() {
+      console.error("Failed to load logo");
+      callback(null);
+    };
+    img.src = NAGALAND_EMBLEM_LOGO + '?t=' + new Date().getTime(); // Cache buster
+  };
+
+  loadLogo(function(dataURL) {
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const logoW = 50;
+    const logoH = 50;
+    const logoX = (pageWidth - logoW) / 2;
+    if (dataURL) {
+      try {
+        pdf.addImage(dataURL, 'PNG', logoX, 10, logoW, logoH);
+      } catch (e) {
+        console.error("Failed to add logo to PDF:", e);
+      }
+    }
+
+    pdf.setFontSize(18);
+    pdf.text("NAGALAND STATE LOTTERY – GST BILL", pdf.internal.pageSize.getWidth() / 2, 70, { align: 'center' });
+
+    pdf.setFontSize(11);
+    pdf.text(`Bill No: ${billNo}`, 14, 90);
+    pdf.text(`Date & Time: ${dateTime}`, 14, 100);
+    pdf.text(`Customer: ${customerName}`, 14, 110);
+    pdf.text(`Ticket No: ${ticketNumber}`, 14, 120);
+    if (selectedSlotNum) pdf.text(`Slot: ${selectedSlotNum}`, 14, 130);
+    if (drawnNumber) pdf.text(`Drawn Number: ${drawnNumber}`, 14, 140);
+
+    pdf.setLineWidth(0.5);
+    pdf.line(14, 148, pdf.internal.pageSize.getWidth() - 14, 148);
+
+    pdf.setFontSize(13);
+    pdf.text(`Amount: ₹${amt.toFixed(2)}`, 14, 166);
+    pdf.text(`GST (18%): ₹${gst.toFixed(2)}`, 14, 178);
+    pdf.setFontSize(14);
+    pdf.text(`Total Amount: ₹${total.toFixed(2)}`, 14, 194);
+
+    pdf.setFontSize(9);
+    pdf.text("Thank you for using Nagaland State Lotteries - One-by-One Stop", pdf.internal.pageSize.getWidth()/2, 285, { align: 'center' });
+
+    pdf.save(`${billNo}.pdf`);
+  });
+});
+</script>
+
+</body>
+</html>
